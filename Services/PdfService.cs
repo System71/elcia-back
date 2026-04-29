@@ -5,22 +5,23 @@ namespace PdfApi.Services
 {
     public class PdfService
     {
-        public async Task<byte[]> GeneratePdfAsync(string html)
-        {
-            await new BrowserFetcher().DownloadAsync();
+        public async Task<byte[]> GeneratePdfAsync(string html, string css)
+{
+    await new BrowserFetcher().DownloadAsync();
 
-            var browser = await Puppeteer.LaunchAsync(new LaunchOptions
-            {
-                Headless = true
-            });
+    var browser = await Puppeteer.LaunchAsync(new LaunchOptions
+    {
+        Headless = true
+    });
 
-            var page = await browser.NewPageAsync();
+    var page = await browser.NewPageAsync();
 
-            // 🔥 ICI on injecte le HTML + CSS PRINT
-var fullHtml = $@"
+    var fullHtml = $@"
 <html>
 <head>
 <style>
+
+/* ---- CSS de mise en page PDF ---- */
 @page {{
     size: A4;
     margin: 20mm;
@@ -29,14 +30,6 @@ var fullHtml = $@"
 body {{
     margin: 0;
     font-family: Arial;
-}}
-
-.page {{
-    width: 210mm;
-    min-height: 297mm;
-    padding: 20mm;
-    box-sizing: border-box;
-    page-break-after: always;
 }}
 
 .no-break {{
@@ -58,31 +51,40 @@ thead {{
     display: table-header-group;
 }}
 
+/* ---- CSS venant de GrapesJS ---- */
+{css}
+
 </style>
 </head>
 <body>
-
-<div class='page'>
 {html}
-</div>
-
 </body>
 </html>";
 
-            await page.SetContentAsync(fullHtml);
+    await page.SetContentAsync(fullHtml);
+    await page.EmulateMediaTypeAsync(MediaType.Print);
 
-            // 🔥 important pour rendu PDF correct
-            await page.EmulateMediaTypeAsync(MediaType.Print);
+var pdf = await page.PdfDataAsync(new PdfOptions
+{
+    Format = PuppeteerSharp.Media.PaperFormat.A4,
+    PrintBackground = true,
+    DisplayHeaderFooter = true,
+    HeaderTemplate = "<span></span>", // vide mais obligatoire si footer actif
+    FooterTemplate = @"
+        <div style='width:100%; text-align:center; font-size:9px; color:#888; font-family:Arial;'>
+            <span class='pageNumber'></span> / <span class='totalPages'></span>
+        </div>",
+    MarginOptions = new MarginOptions
+    {
+        Top = "20mm",
+        Bottom = "25mm", // un peu plus grand pour loger le footer
+        Left = "20mm",
+        Right = "20mm"
+    }
+});
+    await browser.CloseAsync();
 
-            var pdf = await page.PdfDataAsync(new PdfOptions
-            {
-                Format = PuppeteerSharp.Media.PaperFormat.A4,
-                PrintBackground = true
-            });
-
-            await browser.CloseAsync();
-
-            return pdf;
-        }
+    return pdf;
+}
     }
 }

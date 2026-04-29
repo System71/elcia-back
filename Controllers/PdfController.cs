@@ -15,17 +15,11 @@ public class PdfController : ControllerBase
         _pdfService = pdfService;
     }
 
-    [HttpPost]
-    public async Task<IActionResult> Generate([FromBody] PdfRequest request)
-    {
-        Console.WriteLine("🔥 PDF endpoint hit");
-        Console.WriteLine(request.Html?.Substring(0, Math.Min(100, request.Html.Length)));
-
-        var pdf = await _pdfService.GeneratePdfAsync(request.Html);
-
-    Console.WriteLine("✅ PDF generated");
-
-    return File(pdf, "application/pdf", "document.pdf");
-    }
+[HttpPost]
+public async Task<IActionResult> GeneratePdf([FromBody] PdfRequest request)
+{
+    var pdf = await _pdfService.GeneratePdfAsync(request.Html, request.Css);
+    return File(pdf, "application/pdf");
+}
 }
 }
